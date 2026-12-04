@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>شجرة القرآن</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family:'Segoe UI', Tahoma, Arial, sans-serif; background:#F7F4EF; min-height:100vh; overflow-x:hidden; }
+#lockScreen { position:fixed; inset:0; background:linear-gradient(160deg,#1a3c2f 0%,#0d241c 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; padding:24px; }
+#lockScreen h1 { color:#D4AF37; font-size:26px; margin-bottom:8px; text-align:center; }
+#lockScreen p { color:#a8c5b5; font-size:14px; margin-bottom:32px; text-align:center; }
+#passInput { width:100%; max-width:280px; padding:16px 20px; border:2px solid #D4AF37; border-radius:14px; background:rgba(255,255,255,0.08); color:#fff; font-size:22px; text-align:center; letter-spacing:8px; outline:none; margin-bottom:20px; }
+#passInput::placeholder { color:rgba(255,255,255,0.3); letter-spacing:2px; }
+#unlockBtn { width:100%; max-width:280px; padding:16px; background:linear-gradient(135deg,#D4AF37,#b8942e); border:none; border-radius:14px; color:#1a2e25; font-size:17px; font-weight:700; cursor:pointer; }
+#unlockBtn:active { transform:scale(0.97); }
+.error { color:#e07a7a; font-size:13px; margin-top:12px; min-height:18px; }
+#app { display:none; }
+.app-screen { display:none; min-height:100vh; padding-bottom:80px; }
+.app-screen.active { display:block; }
+.header { padding:16px 20px 8px; display:flex; align-items:center; justify-content:space-between; }
+.header h2 { font-size:20px; color:#1a2e25; }
+.avatar { width:40px; height:40px; border-radius:50%; background:#1E6B52; display:flex; align-items:center; justify-content:center; color:#fff; font-size:18px; }
+.tree-card { margin:16px 20px; background:#fff; border-radius:20px; padding:24px; box-shadow:0 4px 16px rgba(30,107,82,0.08); text-align:center; }
+.tree-card svg { width:180px; height:180px; }
+.task-card { margin:0 20px 16px; background:#fff; border-radius:20px; padding:20px; box-shadow:0 4px 16px rgba(30,107,82,0.08); }
+.task-card h3 { color:#1E6B52; font-size:18px; margin-bottom:4px; }
+.task-card .sub { color:#5C6F66; font-size:14px; margin-bottom:16px; }
+.progress-ring { width:90px; height:90px; margin:0 auto 12px; }
+.progress-ring circle { fill:none; stroke-width:6; }
+.progress-ring .bg { stroke:#e8efe9; }
+.progress-ring .fg { stroke:#D4AF37; stroke-linecap:round; transform:rotate(-90deg); transform-origin:center; transition:stroke-dashoffset 0.6s ease; }
+.progress-label { text-align:center; color:#1a2e25; font-weight:700; font-size:15px; }
+.bar { height:10px; background:#e8efe9; border-radius:5px; margin:12px 0 4px; overflow:hidden; }
+.bar span { display:block; height:100%; background:linear-gradient(90deg,#1E6B52,#D4AF37); border-radius:5px; width:75%; transition:width 0.6s ease; }
+.btn-main { display:block; width:calc(100% - 40px); margin:8px 20px 0; padding:16px; background:linear-gradient(135deg,#1E6B52,#2A8A6A); color:#fff; border:none; border-radius:14px; font-size:17px; font-weight:600; cursor:pointer; text-align:center; }
+.btn-main:active { transform:scale(0.98); }
+.stars { color:#D4AF37; font-size:20px; }
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; height:64px; background:#fff; display:flex; align-items:center; justify-content:space-around; box-shadow:0 -2px 12px rgba(0,0,0,0.06); z-index:100; }
+.nav-item { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; color:#5C6F66; cursor:pointer; padding:8px 12px; border-radius:12px; }
+.nav-item.active { color:#1E6B52; }
+.nav-item .icon { font-size:22px; }
+.reward-modal { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; z-index:500; }
+.reward-modal.show { display:flex; }
+.reward-box { background:#fff; border-radius:24px; padding:32px 24px; text-align:center; max-width:300px; width:90%; animation:pop 0.3s ease; }
+@keyframes pop { 0%{transform:scale(0.5);opacity:0} 100%{transform:scale(1);opacity:1} }
+.reward-box .big { font-size:48px; margin-bottom:8px; }
+.reward-box h3 { color:#1E6B52; margin-bottom:8px; }
+.reward-box p { color:#5C6F66; font-size:14px; }
+.kids-tree { text-align:center; padding:20px; }
+.kids-tree .face-tree { font-size:120px; }
+.star-float { position:absolute; color:#D4AF37; font-size:18px; animation:float 2s infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+.family-card { margin:12px 20px; background:#fff; border-radius:16px; padding:16px; display:flex; align-items:center; gap:14px; box-shadow:0 2px 10px rgba(30,107,82,0.06); }
+.family-card .pic { width:50px; height:50px; border-radius:50%; background:#e8efe9; display:flex; align-items:center; justify-content:center; font-size:24px; }
+.family-card .info { flex:1; }
+.family-card .info b { color:#1a2e25; font-size:15px; }
+.family-card .info small { color:#5C6F66; font-size:12px; display:block; }
+.mini-bar { height:6px; background:#e8efe9; border-radius:3px; margin-top:6px; overflow:hidden; }
+.mini-bar span { display:block; height:100%; background:#1E6B52; border-radius:3px; }
+.plan-table { margin:16px 20px; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 2px 10px rgba(30,107,82,0.06); }
+.plan-table table { width:100%; border-collapse:collapse; font-size:13px; }
+.plan-table th { background:#e8efe9; color:#1E6B52; padding:10px 8px; text-align:right; }
+.plan-table td { padding:10px 8px; border-bottom:1px solid #f0f0f0; color:#1a2e25; }
+.plan-table .done { color:#1E6B52; }
+</style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <h1>شجرة القرآن</h1>
+  <p>أدخل رمز الدخول للمتابعة</p>
+  <input type="password" id="passInput" placeholder="••••" inputmode="numeric" autocomplete="off">
+  <button id="unlockBtn" onclick="checkPass()">دخول</button>
+  <div class="error" id="err"></div>
+</div>
+
+<div id="app">
+  <!-- HOME -->
+  <div class="app-screen active" id="screen-home">
+    <div class="header">
+      <h2>حافظ القرآن</h2>
+      <div class="avatar">👤</div>
+    </div>
+    <div class="tree-card">
+      <svg viewBox="0 0 200 200">
+        <ellipse cx="100" cy="175" rx="70" ry="12" fill="#c9d9c4" opacity="0.5"/>
+        <path d="M100 160 L100 90" stroke="#8a6a3a" stroke-width="6" fill="none"/>
+        <path d="M100 90 Q60 70 55 40 Q70 55 85 50 Q75 75 100 90" fill="#3d7a4a"/>
+        <path d="M100 90 Q140 70 145 40 Q130 55 115 50 Q125 75 100 90" fill="#2f6b3e"/>
+        <path d="M100 90 Q100 50 100 25 Q115 45 125 35 Q110 60 100 90" fill="#4a8f5a"/>
+        <circle cx="70" cy="60" r="5" fill="#D4AF37" class="star-float" style="animation-delay:0s"/>
+        <circle cx="130" cy="55" r="4" fill="#D4AF37" class="star-float" style="animation-delay:0.7s"/>
+        <circle cx="100" cy="35" r="6" fill="#D4AF37" class="star-float" style="animation-delay:1.4s"/>
+        <circle cx="85" cy="80" r="3" fill="#D4AF37" class="star-float" style="animation-delay:2s"/>
+      </svg>
+      <div class="stars">⭐ 12</div>
+    </div>
+    <div class="task-card">
+      <h3>مهمة اليوم</h3>
+      <div class="sub">تلاوة ومراجعة — سورة الملك، الآية 20</div>
+      <svg class="progress-ring" viewBox="0 0 90 90">
+        <circle class="bg" cx="45" cy="45" r="38"/>
+        <circle class="fg" cx="45" cy="45" r="38" stroke-dasharray="238.76" stroke-dashoffset="59.7"/>
+      </svg>
+      <div class="progress-label">مكتمل 75%</div>
+      <div class="bar"><span></span></div>
+    </div>
+    <button class="btn-main" onclick="completeTask()">ابدأ المهمة ›</button>
+  </div>
+
+  <!-- KIDS -->
+  <div class="app-screen" id="screen-kids">
+    <div class="header">
+      <h2>Kids Quran</h2>
+      <div class="avatar">👦</div>
+    </div>
+    <div class="kids-tree">
+      <div class="face-tree">🌳</div>
+      <h3 style="color:#1E6B52;margin:8px 0">المهمة اليومية</h3>
+      <p style="color:#5C6F66;font-size:14px">تلاوة اليوم... نور لقلبك 💛</p>
+      <div class="stars" style="margin-top:8px">⭐</div>
+    </div>
+    <div class="task-card" style="margin-top:8px">
+      <h3>المهمة البسيطة</h3>
+      <div class="sub">اقرأ صفحة واحدة ببطء وتدبر</div>
+    </div>
+    <button class="btn-main" onclick="completeTask()">ابدأ الآن ›</button>
+  </div>
+
+  <!-- FAMILY -->
+  <div class="app-screen" id="screen-family">
+    <div class="header">
+      <h2>عائلتنا</h2>
+      <div class="avatar">🔔</div>
+    </div>
+    <p style="padding:0 20px;color:#5C6F66;font-size:14px">نزرع اليوم، نقرأ معًا، نُلهم الغد</p>
+    <div class="family-card"><div class="pic">👦</div><div class="info"><b>يوسف</b><small>حفظ ومراجعة — الجزء التاسع</small><div class="mini-bar"><span style="width:60%"></span></div></div><div class="stars">★★★</div></div>
+    <div class="family-card"><div class="pic">👧</div><div class="info"><b>مريم</b><small>حفظ ومراجعة — الجزء السادس</small><div class="mini-bar"><span style="width:40%"></span></div></div><div class="stars">★★</div></div>
+    <div class="family-card"><div class="pic">👦</div><div class="info"><b>أحمد</b><small>حفظ ومراجعة — الجزء الثالث</small><div class="mini-bar"><span style="width:20%"></span></div></div><div class="stars">★</div></div>
+  </div>
+
+  <!-- PLAN -->
+  <div class="app-screen" id="screen-plan">
+    <div class="header">
+      <h2>خطة القرآن</h2>
+      <div class="avatar">📅</div>
+    </div>
+    <div class="task-card" style="text-align:center">
+      <div style="font-size:32px">☁️</div>
+      <h3>ارفع صورة أو ملف PDF لخطتك</h3>
+      <p class="sub">سنحولها إلى جدول مهام يومية تلقائيًا</p>
+      <button class="btn-main" style="width:auto;display:inline-block;margin:12px 0 0">⬆ رفع الملف</button>
+    </div>
+    <div class="plan-table">
+      <table>
+        <tr><th>الحالة</th><th>المهمة اليومية</th><th>اليوم</th></tr>
+        <tr><td class="done">✔</td><td>مراجعة ختمة</td><td>30 اليوم</td></tr>
+        <tr><td>⭕</td><td>سورة البقرة (1-5)</td><td>1 اليوم</td></tr>
+        <tr><td>⭕</td><td>سورة البقرة (6-20)</td><td>2 اليوم</td></tr>
+        <tr><td>⭕</td><td>سورة البقرة (21-30)</td><td>3 اليوم</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="go('home')"><span class="icon">🏠</span>الرئيسية</div>
+    <div class="nav-item" onclick="go('kids')"><span class="icon">📖</span>القرآن</div>
+    <div class="nav-item" onclick="go('plan')"><span class="icon">📅</span>خططي</div>
+    <div class="nav-item" onclick="go('family')"><span class="icon">❤️</span>العائلة</div>
+  </div>
+</div>
+
+<div class="reward-modal" id="rewardModal">
+  <div class="reward-box">
+    <div class="big">🌟</div>
+    <h3>أحسنت!</h3>
+    <p>كملت مهمة اليوم — شجرتك نمت ورقة جديدة 💛</p>
+  </div>
+</div>
+
+<script>
+const CODE = '2990';
+function checkPass(){
+  const v = document.getElementById('passInput').value;
+  if(v === CODE){
+    document.getElementById('lockScreen').style.display='none';
+    document.getElementById('app').style.display='block';
+  } else {
+    document.getElementById('err').textContent = 'رمز خاطئ، حاول مرة أخرى';
+    document.getElementById('passInput').value='';
+    document.getElementById('passInput').focus();
+  }
+}
+document.getElementById('passInput').addEventListener('keydown',function(e){ if(e.key==='Enter') checkPass(); });
+function go(s){
+  document.querySelectorAll('.app-screen').forEach(el=>el.classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  event.currentTarget.classList.add('active'));
+}
+function completeTask(){
+  document.getElementById('rewardModal').classList.add('show'));
+  setTimeout(()=>document.getElementById('rewardModal').classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
